@@ -23,7 +23,6 @@ export interface Fixtures {
   activeSessionId: number;
   errorSessionId: number;
   inviteAssessmentId: number;
-  foreignAssessmentId: number;
   emptyVacancyId: number;
   paginationAssessmentIds: number[];
   paginationVacancyIds: number[];

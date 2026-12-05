@@ -171,20 +171,6 @@ empty_vacancy = Vacancy.create!(
   role_title: "#{prefix} Empty Vacancy"
 )
 
-# --- tenant-isolation fixture ------------------------------------------------
-globex = Organization.find_or_create_by!(scheme: 'globex') do |organization|
-  organization.name = 'Globex'
-  organization.identifier = 'globex'
-  organization.host = 'globex.example'
-end
-
-foreign_assessment = Assessment.create!(
-  tenant_id: globex.id,
-  created_by: admin.id,
-  name: "#{prefix} FOREIGN assessment",
-  time_limit_min: 45
-)
-
 payload = {
   prefix: prefix,
   tenantId: org.id,
@@ -193,7 +179,6 @@ payload = {
   activeSessionId: active_session.id,
   errorSessionId: error_session.id,
   inviteAssessmentId: invite_assessment.id,
-  foreignAssessmentId: foreign_assessment.id,
   emptyVacancyId: empty_vacancy.id,
   paginationAssessmentIds: pagination_assessment_ids,
   paginationVacancyIds: pagination_vacancy_ids,

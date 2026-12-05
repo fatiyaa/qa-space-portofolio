@@ -16,8 +16,3 @@ export const RUN_DIR = path.join(E2E_ROOT, ".run");
 export const FIXTURES_FILE = path.join(RUN_DIR, "fixtures.json");
 export const STORAGE_STATE = path.join(RUN_DIR, "storage.json");
 export const SEED_SCRIPT = path.join(E2E_ROOT, "fixtures", "seed.rb");
-export const TOKEN_LIFETIME_SCRIPT = path.join(
-  E2E_ROOT,
-  "fixtures",
-  "token_lifetime.rb",
-);

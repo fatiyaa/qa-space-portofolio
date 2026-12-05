@@ -369,6 +369,15 @@ end
 puts "  Done — #{B7_SKILLS.size} skills seeded."
 puts ""
 
+# ── Baseline admin user ───────────────────────────────────────────────────────
+
+admin = User.find_or_initialize_by(email: "admin@example.com")
+admin.password = "admin123"
+admin.password_confirmation = "admin123"
+admin.role = "admin"
+admin.save!
+puts "  Admin user ready: #{admin.email}"
+
 # ── Print usage instructions ──────────────────────────────────────────────────
 
 org = ActiveRecord::Base.connection.select_one(

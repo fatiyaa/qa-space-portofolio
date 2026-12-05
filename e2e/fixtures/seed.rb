@@ -8,7 +8,12 @@ prefix = ENV.fetch('E2E_PREFIX')
 now = Time.current
 
 org = Organization.find_by!(scheme: 'test-corp')
-admin = User.find_by!(email: 'admin@example.com')
+admin = User.find_or_initialize_by(email: 'admin@example.com')
+admin.update!(
+  password: 'admin123',
+  password_confirmation: 'admin123',
+  role: 'admin'
+)
 tax = SkillTaxonomy.find_by!(skill_id: 'SK-ENG-001')
 other_tax = SkillTaxonomy.where.not(skill_id: tax.skill_id).order(:skill_id).first!
 

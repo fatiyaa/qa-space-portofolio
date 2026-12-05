@@ -15,5 +15,15 @@ api/storage/
 web/dist/
 web/.vite/
 
+# E2E runtime artifacts
+e2e/.run/
+e2e/playwright-report/
+e2e/test-results/
+
 # OS
 .DS_Store
+
+.projectmem/events.jsonl
+.projectmem/watch.pid
+.projectmem/watch.log
+.projectmem/structure.json

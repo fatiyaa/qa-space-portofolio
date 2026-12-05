@@ -16,7 +16,7 @@ concurrency:
 jobs:
   gate-scripts:
     name: Gate script tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,7 +30,7 @@ jobs:
   pr-inputs:
     name: Definition of Ready / Done
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -51,7 +51,7 @@ jobs:
 
   web-build:
     name: Web typecheck and build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -66,7 +66,7 @@ jobs:
 
   e2e:
     name: Playwright regression net
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     services:
       postgres:
@@ -173,7 +173,7 @@ jobs:
         run: npx playwright test
       - name: API log
         if: failure()
-        run: tail -n 200 /tmp/api.log
+        run: test -f /tmp/api.log && tail -n 200 /tmp/api.log || true
       - name: Web log
         if: failure()
-        run: tail -n 200 /tmp/web.log
+        run: test -f /tmp/web.log && tail -n 200 /tmp/web.log || true

@@ -1,0 +1,56 @@
+{
+  "version": "1.0.0",
+  "decision": "blocked",
+  "blockers": [
+    {
+      "id": "R-04",
+      "severity": "P1",
+      "owner": "fatiyaa",
+      "status": "open",
+      "summary": "Default invite URL points at the API instead of the web app"
+    },
+    {
+      "id": "R-05",
+      "severity": "P1",
+      "owner": "fatiyaa",
+      "status": "open",
+      "summary": "The API accepts an assessment with zero skills"
+    },
+    {
+      "id": "R-06",
+      "severity": "P1",
+      "owner": "fatiyaa",
+      "status": "open",
+      "summary": "Time-limit expiry is recorded as manual_candidate instead of time_ceiling"
+    },
+    {
+      "id": "R-07",
+      "severity": "P1",
+      "owner": "fatiyaa",
+      "status": "open",
+      "summary": "No single-connection enforcement per invite token"
+    },
+    {
+      "id": "R-09",
+      "severity": "P1",
+      "owner": "fatiyaa",
+      "status": "open",
+      "summary": "A portfolio can be marked complete while missing configured skills"
+    },
+    {
+      "id": "R-11",
+      "severity": "P1",
+      "owner": "fatiyaa",
+      "status": "open",
+      "summary": "Candidate end request can race the WebSocket disconnect"
+    },
+    {
+      "id": "R-41",
+      "severity": "P1",
+      "owner": "fatiyaa",
+      "status": "open",
+      "summary": "Duplicate skill labels break session start and collapse fit/gap rows"
+    }
+  ],
+  "acceptedRisks": []
+}

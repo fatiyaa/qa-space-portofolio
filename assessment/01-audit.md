@@ -3,6 +3,11 @@
 > Scope: only the **13 failed test cases** in `docs/test/` as of the latest run.
 > Evidence base: Postman API runs, Playwright results, and UI test results recorded in the test cases.
 > This audit does not re-list passed tests.
+>
+> **Post-fix note:** this file is the pre-fix audit record. All findings below were
+> fixed on the `fix/audit-findings-001-011` branch and covered by the Playwright
+> suite. See [`03-release-decision.md`](03-release-decision.md) for the current
+> release status.
 
 ## Executive summary
 

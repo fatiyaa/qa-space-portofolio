@@ -1,0 +1,31 @@
+name: Release gate
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  quality:
+    name: Quality gates
+    uses: ./.github/workflows/quality.yml
+
+  release-status:
+    name: Release status (${{ github.ref_name }})
+    needs: quality
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish release status
+        env:
+          QUALITY_RESULT: ${{ needs.quality.result }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: node .github/scripts/release-gate.mjs

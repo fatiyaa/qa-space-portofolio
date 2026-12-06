@@ -37,9 +37,15 @@ module Api
       # PUT /api/v1/vacancies/:id
       def update
         if @vacancy.update(vacancy_params)
-          # VAC-09: an edited vacancy invalidates reports that were built from
-          # the previous expected levels.
+          # VAC-09: reports built from the previous expected levels are stale.
+          # Drop them and regenerate for portfolios that had a report, so a
+          # generation job that started before this edit cannot leave old data.
+          portfolio_ids = @vacancy.fit_gap_reports.pluck(:portfolio_id)
           @vacancy.fit_gap_reports.destroy_all
+          portfolio_ids.each do |portfolio_id|
+            FitGapGeneratorWorker.perform_async(portfolio_id, @vacancy.id)
+          end
+
           json_response(vacancy: vacancy_with_skills_json(@vacancy))
         else
           json_error(@vacancy.errors.full_messages.first, :unprocessable_entity)

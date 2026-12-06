@@ -264,14 +264,24 @@ test.describe("VAC — vacancy management verdicts", () => {
     });
     expect(updated.status()).toBe(200);
 
-    const report = await client.get(
-      `/portfolios/${f.fitgap.portfolioId}/fitgap/${vacancy.id}`,
-    );
-    expect([404, 200]).toContain(report.status());
-    if (report.status() === 200) {
-      const json = await report.json();
-      const row = json.report.skill_comparisons[0];
-      expect(row.expected_level).toBe(5);
+    let status = 0;
+    let finalLevel: number | undefined;
+    for (let attempt = 0; attempt < 30; attempt++) {
+      const report = await client.get(
+        `/portfolios/${f.fitgap.portfolioId}/fitgap/${vacancy.id}`,
+      );
+      status = report.status();
+      if (status === 404) break;
+      expect(status).toBe(200);
+      const row = (await report.json()).report.skill_comparisons[0];
+      finalLevel = row.expected_level;
+      if (finalLevel === 5) break;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+
+    expect([404, 200]).toContain(status);
+    if (status === 200) {
+      expect(finalLevel).toBe(5);
     }
   });
 

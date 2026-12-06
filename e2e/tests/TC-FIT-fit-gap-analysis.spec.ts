@@ -321,13 +321,24 @@ test.describe("FIT — fit/gap analysis verdicts", () => {
     });
     expect(response.status()).toBe(200);
 
-    const report = await client.get(
-      `/portfolios/${f.fitgapMatrix.portfolioId}/fitgap/${f.fitgapMatrix.vacancyId}`,
-    );
-    expect([200, 404]).toContain(report.status());
-    if (report.status() === 200) {
+    let status = 0;
+    let finalLevel: number | undefined;
+    for (let attempt = 0; attempt < 30; attempt++) {
+      const report = await client.get(
+        `/portfolios/${f.fitgapMatrix.portfolioId}/fitgap/${f.fitgapMatrix.vacancyId}`,
+      );
+      status = report.status();
+      if (status === 404) break;
+      expect(status).toBe(200);
       const row = comparison((await report.json()).report, f.fitgapMatrix.matchLabel);
-      expect(row.expected_level).toBe(5);
+      finalLevel = row.expected_level;
+      if (finalLevel === 5) break;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+
+    expect([200, 404]).toContain(status);
+    if (status === 200) {
+      expect(finalLevel).toBe(5);
     }
   });
 });

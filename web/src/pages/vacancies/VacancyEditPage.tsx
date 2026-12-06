@@ -9,6 +9,7 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import LevelRadio from "@/components/assessment/LevelRadio";
 import SkillPicker from "@/components/assessment/SkillPicker";
+import SkillAnchors from "@/components/vacancies/SkillAnchors";
 import { vacanciesApi } from "@/services/vacancies";
 import { ArrowLeft, Plus, X, Loader2 } from "lucide-react";
 import type { VacancySkill } from "@/types";
@@ -71,15 +72,20 @@ export default function VacancyEditPage() {
         <Separator />
         <div className="space-y-3">
           <Label>Expected skills</Label>
-          {fields.map((field, index) => (
-            <div key={field.id} className="border rounded-lg p-3 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">{watch(`skills.${index}.skill_label`)}</span>
-                <button type="button" onClick={() => remove(index)} className="text-muted-foreground hover:text-destructive"><X className="h-4 w-4" /></button>
+          {fields.map((field, index) => {
+            const skill = watch(`skills.${index}`);
+            const level = skill?.expected_level ?? 3;
+            return (
+              <div key={field.id} className="border rounded-lg p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium">{watch(`skills.${index}.skill_label`)}</span>
+                  <button type="button" onClick={() => remove(index)} className="text-muted-foreground hover:text-destructive"><X className="h-4 w-4" /></button>
+                </div>
+                <LevelRadio value={level} onChange={(v) => setValue(`skills.${index}.expected_level`, v)} />
+                <SkillAnchors skill={skill} level={level} />
               </div>
-              <LevelRadio value={watch(`skills.${index}.expected_level`) ?? 3} onChange={(v) => setValue(`skills.${index}.expected_level`, v)} />
-            </div>
-          ))}
+            );
+          })}
           <Button type="button" variant="outline" size="sm" onClick={() => setPickerOpen(true)}>
             <Plus className="h-3.5 w-3.5 mr-1" /> Add skill
           </Button>
@@ -99,7 +105,20 @@ export default function VacancyEditPage() {
         </div>
       </form>
 
-      <SkillPicker open={pickerOpen} onOpenChange={setPickerOpen} onSelect={(s) => append({ skill_id: s.skill_id, skill_label: s.skill_label, expected_level: 3 })} />
+      <SkillPicker
+        open={pickerOpen}
+        onOpenChange={setPickerOpen}
+        onSelect={(s) => append({
+          skill_id: s.skill_id,
+          skill_label: s.skill_label,
+          expected_level: 3,
+          l1_anchor: s.l1_anchor,
+          l2_anchor: s.l2_anchor,
+          l3_anchor: s.l3_anchor,
+          l4_anchor: s.l4_anchor,
+          l5_anchor: s.l5_anchor,
+        })}
+      />
     </div>
   );
 }

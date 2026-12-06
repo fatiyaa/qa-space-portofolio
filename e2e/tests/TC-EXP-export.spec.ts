@@ -123,13 +123,34 @@ test.describe("EXP — export verdicts", () => {
     request,
   }) => {
     const f = fixtures();
+    const client = api(request);
+    const foreignPortfolioId = f.verdict.globex.portfolioId;
+
     for (const format of ["json", "pdf"]) {
-      const response = await api(request).get(
-        `/portfolios/${f.verdict.globex.portfolioId}/export`,
+      const response = await client.get(
+        `/portfolios/${foreignPortfolioId}/export`,
         { format },
       );
       expect([403, 404]).toContain(response.status());
     }
+
+    // The same tenant boundary must guard the other direct portfolio routes,
+    // not only export.
+    const fitgap = await client.post(`/portfolios/${foreignPortfolioId}/fitgap`, {
+      vacancy_id: f.fitgap.vacancyId,
+    });
+    expect([403, 404]).toContain(fitgap.status());
+
+    const regenerate = await client.post(
+      `/portfolios/${foreignPortfolioId}/regenerate_fitgap`,
+      { vacancy_id: f.fitgap.vacancyId },
+    );
+    expect([403, 404]).toContain(regenerate.status());
+
+    const showFitgap = await client.get(
+      `/portfolios/${foreignPortfolioId}/fitgap/${f.fitgap.vacancyId}`,
+    );
+    expect([403, 404]).toContain(showFitgap.status());
   });
 
   test("TC-EXP-010 export requires an existing portfolio", async ({

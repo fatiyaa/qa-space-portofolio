@@ -58,14 +58,16 @@ module Api
 
       # POST /api/v1/sessions/:id/end
       def end_session
-        if @session.ended?
-          return json_error("Session is already ended", :unprocessable_entity)
-        end
-
         reason = params.dig(:session, :reason) || "manual_assessor"
 
         unless Session::END_REASONS.include?(reason)
           return json_error("Invalid end reason", :unprocessable_entity)
+        end
+
+        if @session.ended?
+          upgrade = @session.end_reason == "error" &&
+                    %w[manual_candidate manual_assessor].include?(reason)
+          return json_error("Session is already ended", :unprocessable_entity) unless upgrade
         end
 
         result = Sessions::EndHandler.new(@session).call(reason: reason)

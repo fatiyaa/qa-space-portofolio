@@ -111,7 +111,7 @@ jobs:
       VITE_WS_BASE_URL: ws://127.0.0.1:3001
       VITE_DEV_TENANT_ID: "1"
       VITE_DEV_TENANT_NAME: test-corp
-      VITE_REQUIRE_CAMERA: "false"
+      VITE_REQUIRE_CAMERA: "true"
       E2E_WEB_URL: http://127.0.0.1:5173
       E2E_API_URL: http://127.0.0.1:3001/api/v1
     steps:
@@ -149,11 +149,14 @@ jobs:
           VITE_WS_BASE_URL=ws://127.0.0.1:3001
           VITE_DEV_TENANT_ID=1
           VITE_DEV_TENANT_NAME=test-corp
-          VITE_REQUIRE_CAMERA=false
+          VITE_REQUIRE_CAMERA=true
           EOF
       - name: Start API
         working-directory: api
         run: bundle exec rails server -b 127.0.0.1 -p 3001 > /tmp/api.log 2>&1 &
+      - name: Start Sidekiq
+        working-directory: api
+        run: bundle exec sidekiq -r ./config/environment.rb -C config/sidekiq.yml > /tmp/sidekiq.log 2>&1 &
       - name: Start web
         working-directory: web
         run: npm run dev -- --host 127.0.0.1 > /tmp/web.log 2>&1 &
@@ -167,6 +170,10 @@ jobs:
             curl -fsS http://127.0.0.1:5173 >/dev/null && break
             sleep 1
           done
+          for i in $(seq 1 60); do
+            test -f api/tmp/sidekiq_status && break
+            sleep 1
+          done
           curl -fsS http://127.0.0.1:3001/health
       - name: Run the regression net
         working-directory: e2e
@@ -174,6 +181,9 @@ jobs:
       - name: API log
         if: failure()
         run: test -f /tmp/api.log && tail -n 200 /tmp/api.log || true
+      - name: Sidekiq log
+        if: failure()
+        run: test -f /tmp/sidekiq.log && tail -n 200 /tmp/sidekiq.log || true
       - name: Web log
         if: failure()
         run: test -f /tmp/web.log && tail -n 200 /tmp/web.log || true

@@ -7,6 +7,7 @@ Rails.application.routes.draw do
     namespace :v1 do
       # Auth
       post 'auth/login', to: 'authentication#authenticate'
+      post 'signup',     to: 'authentication#signup'
       # Health check
       get  'health', to: proc { [200, {}, [{ status: 'ok' }.to_json]] }
 
@@ -61,4 +62,9 @@ Rails.application.routes.draw do
       end
     end
   end
+
+  # API-only service: unknown routes return JSON instead of an HTML error page.
+  match '*path', to: lambda { |_env|
+    [404, { 'Content-Type' => 'application/json' }, [{ errors: [{ status: 404, message: 'Not Found' }] }.to_json]]
+  }, via: :all
 end

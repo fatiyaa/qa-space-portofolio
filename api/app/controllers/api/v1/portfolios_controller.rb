@@ -57,8 +57,13 @@ module Api
           return json_error("Portfolio is not ready for export (status: #{@portfolio.generation_status})", :unprocessable_entity)
         end
 
+        vacancy = nil
+        if params[:vacancy_id].present?
+          vacancy = Vacancy.find_by(id: params[:vacancy_id])
+          return json_error("Vacancy not found", :not_found) unless vacancy
+        end
+
         if format == "pdf"
-          vacancy = params[:vacancy_id].present? ? Vacancy.find_by(id: params[:vacancy_id]) : nil
           pdf_data = Exports::PdfGenerator.new(portfolio: @portfolio, vacancy: vacancy).call
 
           return send_data pdf_data,
@@ -68,8 +73,7 @@ module Api
         end
 
         # JSON export
-        vacancy_id = params[:vacancy_id]
-        export_data = build_export_json(@portfolio, vacancy_id)
+        export_data = build_export_json(@portfolio, vacancy)
 
         send_data export_data.to_json,
                   filename:    "portfolio-#{@portfolio.id}.json",
@@ -79,13 +83,14 @@ module Api
 
       # POST /api/v1/portfolios/:id/regenerate_fitgap
       def regenerate_fitgap
-        portfolio  = Portfolio.find(params[:id])
+        portfolio  = tenant_portfolios.find(params[:id])
         vacancy_id = params[:vacancy_id]
 
         return json_error("vacancy_id is required", :unprocessable_entity) if vacancy_id.blank?
 
         vacancy = Vacancy.find_by(id: vacancy_id)
         return json_error("Vacancy not found", :not_found) unless vacancy
+        return json_error("Vacancy has no expected skills", :unprocessable_entity) unless vacancy.vacancy_skills.exists?
 
         unless portfolio.complete?
           return json_error("Portfolio is not ready (status: #{portfolio.generation_status})", :unprocessable_entity)
@@ -101,13 +106,14 @@ module Api
 
       # POST /api/v1/portfolios/:id/fitgap
       def fitgap
-        portfolio = Portfolio.find(params[:id])
+        portfolio = tenant_portfolios.find(params[:id])
 
         vacancy_id = params.dig(:fitgap, :vacancy_id) || params[:vacancy_id]
         return json_error("vacancy_id is required", :unprocessable_entity) if vacancy_id.blank?
 
         vacancy = Vacancy.find_by(id: vacancy_id)
         return json_error("Vacancy not found", :not_found) unless vacancy
+        return json_error("Vacancy has no expected skills", :unprocessable_entity) unless vacancy.vacancy_skills.exists?
 
         unless portfolio.complete?
           return json_error("Portfolio is not ready (status: #{portfolio.generation_status})", :unprocessable_entity)
@@ -127,7 +133,7 @@ module Api
 
       # GET /api/v1/portfolios/:id/fitgap/:vacancy_id
       def show_fitgap
-        portfolio = Portfolio.find(params[:id])
+        portfolio = tenant_portfolios.find(params[:id])
         report    = FitGapReport.find_by(portfolio_id: portfolio.id, vacancy_id: params[:vacancy_id])
 
         if report.nil?
@@ -153,10 +159,16 @@ module Api
         if @session
           @portfolio = @session.portfolio
         else
-          @portfolio = Portfolio.find(params[:id])
+          @portfolio = tenant_portfolios.find(params[:id])
         end
       rescue ActiveRecord::RecordNotFound
         json_error("Portfolio not found", :not_found)
+      end
+
+      # Direct portfolio routes have no session in the path, so scope them
+      # through the owning session's tenant to prevent cross-tenant access.
+      def tenant_portfolios
+        Portfolio.joins(:session).where(sessions: { tenant_id: current_tenant_id })
       end
 
       def portfolio_json(portfolio)
@@ -209,14 +221,14 @@ module Api
         }
       end
 
-      def build_export_json(portfolio, vacancy_id = nil)
+      def build_export_json(portfolio, vacancy = nil)
         data = {
           exported_at: Time.current.iso8601,
           portfolio:   portfolio_json(portfolio)
         }
 
-        if vacancy_id.present?
-          report = FitGapReport.find_by(portfolio_id: portfolio.id, vacancy_id: vacancy_id)
+        if vacancy
+          report = FitGapReport.find_by(portfolio_id: portfolio.id, vacancy_id: vacancy.id)
           data[:fit_gap_report] = report ? fit_gap_json(report) : nil
         end
 

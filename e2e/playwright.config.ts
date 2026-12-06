@@ -13,6 +13,13 @@ export default defineConfig({
   use: {
     baseURL: WEB_URL,
     storageState: ".run/storage.json",
+    permissions: ["camera", "microphone"],
+    launchOptions: {
+      args: [
+        "--use-fake-ui-for-media-stream",
+        "--use-fake-device-for-media-stream",
+      ],
+    },
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },

@@ -19,7 +19,26 @@ module Api
         json_response({ token:, user: { id: user.id, email: user.email, role: user.role } })
       end
 
+      # POST /api/v1/signup
+      def signup
+        user = User.new(signup_params)
+        if user.save
+          scheme = resolve_scheme
+          token  = JsonWebToken.encode({ user_id: user.id, role: user.role, scheme: })
+          json_response(
+            { token:, user: { id: user.id, email: user.email, role: user.role } },
+            :created
+          )
+        else
+          json_error(user.errors.full_messages.first, :unprocessable_entity)
+        end
+      end
+
       private
+
+      def signup_params
+        params.permit(:email, :password, :password_confirmation, :role)
+      end
 
       def resolve_scheme
         request.headers['X-Tenant-Scheme'].presence ||

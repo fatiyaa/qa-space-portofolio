@@ -37,6 +37,9 @@ module Api
       # PUT /api/v1/vacancies/:id
       def update
         if @vacancy.update(vacancy_params)
+          # VAC-09: an edited vacancy invalidates reports that were built from
+          # the previous expected levels.
+          @vacancy.fit_gap_reports.destroy_all
           json_response(vacancy: vacancy_with_skills_json(@vacancy))
         else
           json_error(@vacancy.errors.full_messages.first, :unprocessable_entity)

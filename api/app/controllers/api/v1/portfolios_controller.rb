@@ -86,6 +86,7 @@ module Api
 
         vacancy = Vacancy.find_by(id: vacancy_id)
         return json_error("Vacancy not found", :not_found) unless vacancy
+        return json_error("Vacancy has no expected skills", :unprocessable_entity) unless vacancy.vacancy_skills.exists?
 
         unless portfolio.complete?
           return json_error("Portfolio is not ready (status: #{portfolio.generation_status})", :unprocessable_entity)
@@ -108,6 +109,7 @@ module Api
 
         vacancy = Vacancy.find_by(id: vacancy_id)
         return json_error("Vacancy not found", :not_found) unless vacancy
+        return json_error("Vacancy has no expected skills", :unprocessable_entity) unless vacancy.vacancy_skills.exists?
 
         unless portfolio.complete?
           return json_error("Portfolio is not ready (status: #{portfolio.generation_status})", :unprocessable_entity)

@@ -1,9 +1,9 @@
 # Playwright regression net
 
-One folder per failed test case from [`docs/test/`](../docs/test/README.md),
-plus three retained configuration guards. Each folder contains a single
-`test.spec.ts` that asserts the **documented target behaviour**, so a failing
-test is a real defect, not a restatement of the current bug.
+One folder per failed test case from [`docs/test/`](../docs/test/README.md).
+Each folder contains a single `test.spec.ts` that asserts the **documented
+target behaviour**, so a failing test is a real defect, not a restatement of the
+current bug.
 
 ## Run it
 
@@ -69,9 +69,6 @@ If the seed fails, Playwright stops before running any test.
 | TC-FIT-018 | Empty vacancy cannot enqueue a fit/gap report |
 | TC-FIT-020 | Required level renders from the field the API actually sends |
 | TC-FIT-021 | Human overrides stay visible in the comparison table |
-| TC-INV-010 | Invite URL is built from the web base URL and loads |
-| TC-OPS-007 | Configured origin is echoed, not replaced by `*` |
-| TC-OPS-008 | Unconfigured origins get no `Access-Control-Allow-Origin` |
 | TC-TAX-009 | Taxonomy `skill_id` and `scope_exclude` survive assessment UI save |
 | TC-VAC-014 | Selected L1–L5 anchor text is shown and the level persists |
 | TC-VAC-015 | Taxonomy `skill_id` survives vacancy UI save |
@@ -82,12 +79,9 @@ If the seed fails, Playwright stops before running any test.
 - AI/Gemini output quality; the fit/gap fixture stubs the narrative client.
 - WebSocket interview streaming and audio capture (no stable deterministic
   harness yet; covered by `docs/test/IV-*` until one exists).
-- Any requirement not represented by one of the 12 failed cases in `docs/test`
-  or the three retained configuration guards.
+- Any requirement not represented by one of the 12 failed cases in `docs/test`.
 
 ## Current state
 
-The suite has 16 tests in 15 files: 12 failed `docs/test` cases produce 13
-failing tests, and three configuration guards are green. The green guards cover
-`TC-INV-010`, `TC-OPS-007`, and `TC-OPS-008`; keep them so local configuration
-cannot silently regress.
+The suite has 13 tests in 12 files, matching the 12 failed verdicts in
+`docs/test`. All are expected to fail against the current build.

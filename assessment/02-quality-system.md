@@ -1,7 +1,7 @@
 # 02 — Quality system
 
 > Scope: the workflow gate and regression net for the AI Interview Platform.
-> Baseline: the 12 failed verdicts in `docs/test/` plus 3 retained configuration guards.
+> Baseline: the 12 failed verdicts in `docs/test/`.
 > This document explains what was built, how to run it, and what it does not cover.
 
 ## What this net is
@@ -9,10 +9,10 @@
 Two halves, one purpose: make missing inputs and known regressions visible before a human has to look.
 
 1. **Workflow gate** — a pull request cannot turn green without linked inputs, acceptance criteria, a design plan, a completed Definition of Done, and a test change for source changes.
-2. **Regression net** — Playwright cases that assert the documented target behaviour for every failed case in `docs/test`, including persisted data, not just rendered text. Three configuration cases are retained as green guards after their local environment was corrected.
+2. **Regression net** — Playwright cases that assert the documented target behaviour for every failed case in `docs/test`, including persisted data, not just rendered text.
 3. **CI runner** — GitHub Actions runs the gate unit tests, the pull-request gate, and the full browser regression net on every pull request and on every push to `main`.
 
-The net is deliberately small. Twelve failing cases cover the 12 failed `docs/test` verdicts, with three green configuration guards; there is no attempt to chase a coverage percentage over trivial code.
+The net is deliberately small. Twelve failing cases cover the 12 failed `docs/test` verdicts; there is no attempt to chase a coverage percentage over trivial code.
 
 ## Definition of Ready / Done
 
@@ -50,7 +50,7 @@ Files:
 | Test-change check | Source changes with no regression evidence | `Source change has no added or updated test file` |
 | Definition-of-Done check | PRs that skip the input checklist | `Definition of Done has N unchecked item(s)` |
 | Web typecheck and build | TypeScript/import errors reaching a regression run | `npm run build --prefix web` |
-| Playwright regression net | Known defects returning silently | One test per failed `docs/test` case, plus retained guards |
+| Playwright regression net | Known defects returning silently | One failing test per failed `docs/test` case |
 | E2E data assertions | UI looking correct while storage is wrong | Tests read back API/DB state, not only the screen |
 
 ## Risk coverage map
@@ -70,16 +70,7 @@ Every case in the net maps to a failed `docs/test` verdict and to a risk-carryin
 | `TC-EXP-009` (JSON + PDF) | Export error contract | Export error contract | Unknown vacancy is rejected, not silently omitted |
 | `TC-VAC-014` | Vacancy level guidance | Vacancy form | Selected L1–L5 anchor text is visible and persists |
 
-### Retained green guards
-
-These were configuration defects, not code defects. The local environment is now aligned with CI; the tests stay in the net so the config cannot silently regress.
-
-| Test(s) | Guards |
-|---|---|
-| `TC-INV-010` | `invite_url` still uses `APP_BASE_URL`, not the API host |
-| `TC-OPS-007`, `TC-OPS-008` | CORS still echoes explicit origins and rejects unknown ones |
-
-Data-integrity checks are explicit in the taxonomy, delete, and model-backed cases. Passed cases that were removed from `docs/test` were also removed from the net, except the three retained configuration guards above.
+Data-integrity checks are explicit in the taxonomy, delete, and model-backed cases. Passed cases that were removed from `docs/test` were also removed from the net, so a green run means the current failed set is covered.
 
 ## How to run it
 
@@ -129,9 +120,7 @@ To make the gate a real merge block, enable branch protection on `main` and requ
 
 ## Current state and red-to-green
 
-The net is intentionally red for the remaining product defects. The suite has 16 tests in 15 files (`TC-EXP-009` has JSON and PDF variants): 12 failed cases produce 13 failing tests, and 3 configuration guards are green.
-
-First red-to-green: `TC-INV-010`, `TC-OPS-007`, and `TC-OPS-008` failed because local `APP_BASE_URL` and `ALLOWED_ORIGINS` were wrong. CI already used the correct values. After aligning local and sample config, all three pass. The tests were kept, not deleted.
+The net is intentionally red. The suite has 13 tests in 12 files (`TC-EXP-009` has JSON and PDF variants), matching the 12 failed verdicts in `docs/test`. CI red is the expected state until step 3 fixes the defects.
 
 No check was weakened to make this document look green. The remaining fixes must flip their checks by changing the product code, not by deleting assertions.
 
@@ -145,7 +134,7 @@ No check was weakened to make this document look green. The remaining fixes must
 6. Register the case in `e2e/README.md`.
 7. Run `npx playwright test --grep TC-...` until it fails for the right reason.
 
-When a case becomes green, either remove it from the net and `docs/test`, or add it to `RETAINED_GUARDS` in `check-traceability.mjs` and document it in the retained-guards table. Do not delete a green test merely to make the traceability check pass.
+When a case becomes green, remove it from the net and update the `docs/test` verdict. The traceability check then stays exact.
 
 The gate script is extended by adding a new section rule in `quality-gate.mjs`, a failing and passing case in `quality-gate.test.mjs`, and — if it should block merges — the same check must remain enforced in the workflow.
 

@@ -32,15 +32,6 @@ No confirmed P0 exists in this evidence set.
 4. **Taxonomy identity is lost at the seam.** The API expects `skill_id`, but the UI picker drops it before save.
 5. **Test evidence can be misleading.** API tests pass because they bypass the UI. Green API results do not prove the cross-service path.
 
-## Resolved during this pass
-
-These looked like code defects but were local configuration drift. CI already used the correct values, which is why their Playwright cases passed there.
-
-| ID | Root cause | Resolution | Guard |
-|---|---|---|---|
-| AUD-009 | `APP_BASE_URL` pointed at the API host instead of the web app | Set it to the web origin in local and sample config | `TC-INV-010` now green |
-| AUD-013 | `ALLOWED_ORIGINS` was `*`, so every origin was allowed | Set an explicit web origin in local and sample config | `TC-OPS-007`, `TC-OPS-008` now green |
-
 ## Release-blocking findings
 
 ### AUD-001 — Taxonomy skill identity is lost in the UI

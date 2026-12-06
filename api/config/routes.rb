@@ -62,4 +62,9 @@ Rails.application.routes.draw do
       end
     end
   end
+
+  # API-only service: unknown routes return JSON instead of an HTML error page.
+  match '*path', to: lambda { |_env|
+    [404, { 'Content-Type' => 'application/json' }, [{ errors: [{ status: 404, message: 'Not Found' }] }.to_json]]
+  }, via: :all
 end

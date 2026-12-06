@@ -21,7 +21,9 @@ module Api
 
       # POST /api/v1/signup
       def signup
-        user = User.new(signup_params)
+        # Self-service signup must not grant privileges. Staff/admin accounts
+        # are provisioned out of band.
+        user = User.new(signup_params.merge(role: "user"))
         if user.save
           scheme = resolve_scheme
           token  = JsonWebToken.encode({ user_id: user.id, role: user.role, scheme: })
@@ -37,7 +39,7 @@ module Api
       private
 
       def signup_params
-        params.permit(:email, :password, :password_confirmation, :role)
+        params.permit(:email, :password, :password_confirmation)
       end
 
       def resolve_scheme

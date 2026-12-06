@@ -350,7 +350,8 @@ test.describe("AUTH — failed verdict regressions", () => {
 
     const email = `e2e-signup-${Date.now()}@example.com`;
     const response = await request.post(`${API_URL}/signup`, {
-      data: { email, password: "Password123!", role: "user" },
+      // A caller must not be able to self-assign the admin role.
+      data: { email, password: "Password123!", role: "admin" },
     });
 
     expect(
@@ -360,5 +361,7 @@ test.describe("AUTH — failed verdict regressions", () => {
 
     const body = await response.json();
     expect(body.token, "signup must return an authenticated session").toBeTruthy();
+    expect(body.user.role).toBe("user");
+    expect(decodePayload(body.token).role).toBe("user");
   });
 });

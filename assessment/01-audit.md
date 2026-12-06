@@ -1,6 +1,6 @@
 # 01 — Platform audit
 
-> Scope: only the **15 failed test cases** in `docs/test/` as of the latest run.
+> Scope: only the **12 failed test cases** in `docs/test/` as of the latest run.
 > Evidence base: Postman API runs plus UI test results recorded in the test cases.
 > This audit does not re-list passed tests.
 
@@ -9,7 +9,7 @@
 **Release status: BLOCKED**
 
 - **P0:** 0 confirmed
-- **P1:** 9 open
+- **P1:** 7 open
 - **P2:** 3 open
 - **P3:** 0
 
@@ -30,8 +30,16 @@ No confirmed P0 exists in this evidence set.
 2. **UI bypasses API capability.** The API returns pagination `meta`, but both list pages call the endpoint once and ignore it. Older records are unreachable from the UI.
 3. **Success responses are not truthful.** Delete-with-sessions returns `200`, empty-vacancy fit/gap returns `202`, and export with an unknown vacancy returns `200`. The client cannot distinguish success from silently ignored failure.
 4. **Taxonomy identity is lost at the seam.** The API expects `skill_id`, but the UI picker drops it before save.
-5. **Security/configuration controls are inconsistent.** CORS fails both directions: allowed origin header missing, disallowed origin allowed. Invite URL ignores `APP_BASE_URL`.
-6. **Test evidence can be misleading.** API tests pass because they bypass the UI. Green API results do not prove the cross-service path.
+5. **Test evidence can be misleading.** API tests pass because they bypass the UI. Green API results do not prove the cross-service path.
+
+## Resolved during this pass
+
+These looked like code defects but were local configuration drift. CI already used the correct values, which is why their Playwright cases passed there.
+
+| ID | Root cause | Resolution | Guard |
+|---|---|---|---|
+| AUD-009 | `APP_BASE_URL` pointed at the API host instead of the web app | Set it to the web origin in local and sample config | `TC-INV-010` now green |
+| AUD-013 | `ALLOWED_ORIGINS` was `*`, so every origin was allowed | Set an explicit web origin in local and sample config | `TC-OPS-007`, `TC-OPS-008` now green |
 
 ## Release-blocking findings
 
@@ -107,18 +115,6 @@ No confirmed P0 exists in this evidence set.
 - **Fix direction:** permit the documented upgrade path before the already-ended guard.
 - **Status:** Open
 
-### AUD-009 — Invite URL ignores APP_BASE_URL
-
-- **Severity:** P1 Major
-- **Category:** Built wrong / configuration
-- **Layer:** API
-- **Failed tests:** `TC-INV-010`
-- **Impact:** Invite links open the API host instead of the web app; candidates cannot reach the interview from the default local configuration.
-- **Evidence:** Session creation returned `201`, but `invite_url` did not start with the configured `APP_BASE_URL`.
-- **Repro:** Set `APP_BASE_URL` to the web origin, create a session, and inspect `invite_url`.
-- **Fix direction:** build the URL from `APP_BASE_URL` and verify the deployed environment.
-- **Status:** Open
-
 ### AUD-011 — Self-service signup is missing
 
 - **Severity:** P1 Major
@@ -141,18 +137,6 @@ No confirmed P0 exists in this evidence set.
 - **Evidence:** Request returned `202` instead of `422`/`400` for a vacancy with zero expected skills.
 - **Repro:** Create an empty vacancy, request fit/gap for a completed portfolio, inspect the queued report.
 - **Fix direction:** reject empty vacancy comparisons before enqueueing.
-- **Status:** Open
-
-### AUD-013 — CORS is misconfigured in both directions
-
-- **Severity:** P1 Major
-- **Category:** Built wrong / security configuration
-- **Layer:** API edge
-- **Failed tests:** `TC-OPS-007`, `TC-OPS-008`
-- **Impact:** The allowed web origin may be blocked, while an unconfigured origin is allowed; this breaks the web or exposes the API to unwanted origins.
-- **Evidence:** Allowed-origin response lacked `Access-Control-Allow-Origin`; disallowed origin received one.
-- **Repro:** Send OPTIONS/requests with the configured origin and with `https://evil.example`; inspect CORS headers.
-- **Fix direction:** derive allowed origins from `ALLOWED_ORIGINS`, reject others, and add a contract test.
 - **Status:** Open
 
 ### AUD-014 — Export silently ignores an unknown vacancy
@@ -189,10 +173,8 @@ No confirmed P0 exists in this evidence set.
 | AUD-004 | P2 Minor | Built wrong | Web/API | Fit/gap checks `is_override`; API never sends it | Human overrides are invisible | `ComparisonTable.tsx`; override then report | `TC-FIT-021` | Open |
 | AUD-005 | P1 Major | Built wrong | API | DELETE assessment returns success when sessions block deletion | Client believes deleted; record remains | `DELETE /assessments/160` returned 200 | `TC-ASMT-009` | Open |
 | AUD-007 | P1 Major | Built wrong | API | Error-session reason upgrade returns 422 | Audit reason cannot be corrected | `POST /sessions/174/end_session` returned 422 | `TC-END-014` | Open |
-| AUD-009 | P1 Major | Built wrong / config | API | `invite_url` ignores `APP_BASE_URL` | Candidate cannot open interview link | Create session; inspect `invite_url` | `TC-INV-010` | Open |
 | AUD-011 | P1 Major | Built wrong / missing API contract | Web/API | Signup route and endpoint absent | Self-service signup impossible | `POST /api/v1/signup` returned 404 | `TC-AUTH-022` | Open |
 | AUD-012 | P1 Major | Built wrong | API | Empty vacancy queues fit/gap | Invalid report generation | Fit/gap request returned 202 | `TC-FIT-018` | Open |
-| AUD-013 | P1 Major | Built wrong / security | API edge | CORS misses allowed origin and allows disallowed origin | Web blocked or API exposed | OPTIONS requests with allowed/evil origins | `TC-OPS-007`, `TC-OPS-008` | Open |
 | AUD-014 | P2 Minor | Ambiguous spec | API | Unknown vacancy silently omitted from export | Incomplete export looks successful | Export with `vacancy_id=999999` returned 200 | `TC-EXP-009` | Open |
 | AUD-015 | P2 Minor | Missing spec | Web | Vacancy form omits L1–L5 anchor descriptions | Inconsistent expected-level selection | Vacancy form inspection | `TC-VAC-014` | Open |
 
@@ -207,10 +189,8 @@ No confirmed P0 exists in this evidence set.
 | AUD-004 | Overridden levels are marked | Marker never renders |
 | AUD-005 | Assessment with sessions cannot be deleted | Returns 200 success |
 | AUD-007 | Error session can be re-ended with manual reason | Returns 422 |
-| AUD-009 | Invite URL uses `APP_BASE_URL` | Uses wrong base |
 | AUD-011 | Self-service signup exists | Route/API absent |
 | AUD-012 | Empty vacancy cannot produce a report | Queues report |
-| AUD-013 | CORS allows configured origins only | Both directions wrong |
 
 ### Missing or ambiguous spec
 
@@ -230,15 +210,13 @@ Do not ship until:
 
 1. `AUD-001` is fixed and non-custom rows are backfilled; verify `skill_id` through the UI-to-API-to-DB path.
 2. `AUD-002` and `AUD-003` are fixed so records and required levels are actually reachable/visible.
-3. `AUD-005`, `AUD-007`, `AUD-009`, `AUD-011`, `AUD-012`, and `AUD-013` are fixed or explicitly risk-accepted with a named owner and mitigation.
+3. `AUD-005`, `AUD-007`, `AUD-011`, and `AUD-012` are fixed or explicitly risk-accepted with a named owner and mitigation.
 4. The failed test IDs are re-run green, not just the API suite:
    - `TC-ASMT-009`, `TC-ASMT-032`
    - `TC-AUTH-022`
    - `TC-END-014`
    - `TC-EXP-009`
    - `TC-FIT-018`, `TC-FIT-020`, `TC-FIT-021`
-   - `TC-INV-010`
-   - `TC-OPS-007`, `TC-OPS-008`
    - `TC-TAX-009`
    - `TC-VAC-013`, `TC-VAC-014`, `TC-VAC-015`
 

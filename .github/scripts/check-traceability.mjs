@@ -31,17 +31,20 @@ function diff(left, right) {
   return [...left].filter((id) => !right.has(id)).sort();
 }
 
+const RETAINED_GUARDS = new Set(["TC-INV-010", "TC-OPS-007", "TC-OPS-008"]);
+
 const failed = failedIdsFromDocs();
 const e2e = idsFromE2e();
+const expectedE2e = new Set([...failed, ...RETAINED_GUARDS]);
 
 const errors = [];
 const missingFromE2e = diff(failed, e2e);
-const staleInE2e = diff(e2e, failed);
+const unexpectedInE2e = diff(e2e, expectedE2e);
 
 if (missingFromE2e.length)
   errors.push(`Failed in docs/test but no e2e test: ${missingFromE2e.join(", ")}`);
-if (staleInE2e.length)
-  errors.push(`E2e test not marked failed in docs/test: ${staleInE2e.join(", ")}`);
+if (unexpectedInE2e.length)
+  errors.push(`E2e test not in failed docs or retained-guard list: ${unexpectedInE2e.join(", ")}`);
 
 if (errors.length) {
   console.error("TRACEABILITY: BLOCKED");
@@ -49,4 +52,6 @@ if (errors.length) {
   process.exit(1);
 }
 
-console.log(`TRACEABILITY: PASS (${failed.size} failed cases covered)`);
+console.log(
+  `TRACEABILITY: PASS (${failed.size} failed cases + ${RETAINED_GUARDS.size} retained guards)`,
+);
